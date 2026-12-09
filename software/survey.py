@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Survey: how much of the most used Rust libraries can be translated to Lean?
+
+For every library of the list (the most downloaded crates on crates.io):
+fetch the published source, run Charon and Aeneas with default settings,
+and record what came out. Nothing is tuned per library.
+
+Usage (from the repository root, in the GitHub workflow):
+    python3 software/survey.py
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import gen_tasks  # noqa: E402
+
+UA = "proof-commons survey (https://github.com/Surion26/proof-commons)"
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+PROGRESS = re.compile(r"Translated transparent functions:\s*\[[^\]]*\]\s*(\d+)/(\d+)")
+
+
+def env_file(path: Path) -> dict[str, str]:
+    out = {}
+    for line in path.read_text().splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k.strip()] = v.strip()
+    return out
+
+
+def fetch(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def run(cmd: list[str], cwd: Path, timeout: int, env: dict | None = None) -> tuple[int, str, float]:
+    start = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env, errors="replace")
+        rc, out = p.returncode, p.stdout + "\n" + p.stderr
+    except subprocess.TimeoutExpired as e:
+        rc = 124
+        out = ((e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")) + "\n(timed out)"
+    return rc, ANSI.sub("", out), time.time() - start
+
+
+def tail(text: str, n: int) -> str:
+    lines = [l for l in text.replace("\r", "\n").splitlines() if l.strip()]
+    return "\n".join(lines[-n:])
+
+
+def group(title: str, text: str) -> None:
+    print(f"::group::{title}")
+    print(text)
+    print("::endgroup::", flush=True)
+
+
+def main() -> int:
+    target = env_file(HERE / "target.env")
+    params = env_file(HERE / "survey" / "params.env")
+    limit = int(params.get("LIMIT", "0"))
+    step_timeout = int(params.get("STEP_TIMEOUT", "900"))
+    run_lean = params.get("RUN_LEAN", "1") == "1"
+    work = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "survey"
+    work.mkdir(parents=True, exist_ok=True)
+    lean_dir = HERE / "lean"
+
+    # 1. the translator (same pinned build as the adler2 test)
+    tag = target["AENEAS_TAG"]
+    tool = work / "aeneas"
+    tool.mkdir(exist_ok=True)
+    data = fetch(f"https://github.com/AeneasVerif/aeneas/releases/download/{tag}/aeneas-linux-x86_64.tar.gz")
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        tf.extractall(tool, filter="tar")
+    aeneas, charon = str(tool / "aeneas"), str(tool / "charon")
+    env = dict(os.environ, PATH=f"{tool}:{os.environ['PATH']}")
+    print("translator:", run([aeneas, "-version"], work, 60)[1].strip())
+    group("charon cargo --help", run([charon, "cargo", "--help"], work, 60, env)[1])
+
+    # 2. the list of libraries
+    listed = HERE / "survey" / "crates.txt"
+    if listed.is_file() and listed.read_text().strip():
+        rows = [l.split() for l in listed.read_text().splitlines() if l.strip() and not l.startswith("#")]
+        print(f"using the recorded list ({len(rows)} libraries)")
+    else:
+        top = json.loads(fetch("https://crates.io/api/v1/crates?sort=downloads&per_page=50"))
+        rows = [[c["name"], c.get("max_stable_version") or c["max_version"], str(c["downloads"])] for c in top["crates"]]
+        summary = json.loads(fetch("https://crates.io/api/v1/summary"))
+        print("crates.io in total:", summary.get("num_crates"), "libraries,", summary.get("num_downloads"), "downloads")
+        group("The 50 most downloaded libraries, fetched now (name version downloads)",
+              "\n".join(" ".join(r) for r in rows))
+    if limit:
+        rows = rows[:limit]
+
+    if run_lean:
+        rc, out, t = run(["lake", "exe", "cache", "get"], lean_dir, 1800)
+        rc, out, t = run(["lake", "build", "Adler2"], lean_dir, 3600)
+        print(f"Lean library ready: exit code {rc} after {t:.0f} s")
+
+    results = []
+    for name, version, downloads in rows:
+        r = {"name": name, "version": version, "downloads": int(downloads)}
+        results.append(r)
+        d = work / "crates" / name
+        d.mkdir(parents=True, exist_ok=True)
+        log = [f"{name} {version}"]
+        try:
+            blob = fetch(f"https://static.crates.io/crates/{name}/{name}-{version}.crate")
+            with tarfile.open(fileobj=io.BytesIO(blob)) as tf:
+                tf.extractall(d, filter="data")
+        except Exception as e:  # noqa: BLE001
+            r["stage"] = "download failed"
+            log.append(f"download failed: {e}")
+            group(f"{name}: download failed", "\n".join(log))
+            continue
+        src = d / f"{name}-{version}"
+        rust_lines = sum(len(p.read_text(errors="replace").splitlines()) for p in src.rglob("*.rs"))
+        r["rust_lines"] = rust_lines
+
+        # Rust -> LLBC
+        rc, out, t = run([charon, "cargo", "--preset=aeneas"], src, step_timeout, env)
+        r["charon_rc"], r["charon_s"] = rc, round(t)
+        log += [f"--- charon: exit code {rc}, {t:.0f} s", tail(out, 12)]
+        llbc = sorted(src.glob("*.llbc"))
+        if not llbc:
+            r["stage"] = "no LLBC from Charon"
+            group(f"{name}: no LLBC from Charon", "\n".join(log))
+            continue
+
+        # LLBC -> Lean
+        outdir = d / "lean"
+        rc, out, t = run([aeneas, "-backend", "lean", str(llbc[0]), "-dest", str(outdir), "-emit-json"], src, step_timeout)
+        r["aeneas_rc"], r["aeneas_s"] = rc, round(t)
+        m = PROGRESS.findall(out)
+        if m:
+            r["functions_seen"] = int(m[-1][1])
+        r["aeneas_error_lines"] = len(re.findall(r"(?m)^\[?\s*Error", out))
+        log += [f"--- aeneas: exit code {rc}, {t:.0f} s", tail(out, 14)]
+        lean_files = sorted(outdir.rglob("*.lean")) if outdir.is_dir() else []
+        r["lean_files"] = [str(p.relative_to(outdir)) for p in lean_files]
+        if not lean_files:
+            r["stage"] = "no Lean file from Aeneas"
+            group(f"{name}: no Lean file from Aeneas", "\n".join(log))
+            continue
+        text = "\n".join(p.read_text(errors="replace") for p in lean_files)
+        r["lean_lines"] = len(text.splitlines())
+        r["sorry_in_lean"] = len(re.findall(r"\bsorry\b", text))
+        r["axioms_in_lean"] = len(re.findall(r"(?m)^(?:noncomputable )?axiom\b", text))
+        manifest = outdir / "translation.json"
+        if manifest.is_file():
+            try:
+                mj = json.loads(manifest.read_text())
+                log.append("translation.json keys: " + ", ".join(f"{k}:{len(v) if isinstance(v, list) else v}" for k, v in mj.items()))
+                funs = [f for f in mj.get("functions", []) if f.get("is_local") and not f.get("loop")]
+                r["local_functions"] = len(funs)
+                r["local_opaque"] = sum(1 for f in funs if f.get("is_opaque"))
+                r["local_can_fail"] = sum(1 for f in funs if f.get("can_fail") and not f.get("is_opaque"))
+            except Exception as e:  # noqa: BLE001
+                log.append(f"translation.json unreadable: {e}")
+        # tasks, generated exactly as in the adler2 test
+        tasks = 0
+        for p in lean_files:
+            try:
+                tasks += len(gen_tasks.parse(p.read_text(errors="replace"))[1])
+            except Exception as e:  # noqa: BLE001
+                log.append(f"task generation failed on {p.name}: {e}")
+        r["tasks"] = tasks
+
+        # does Lean accept the translation?
+        if run_lean and len(lean_files) == 1:
+            tmp = lean_dir / "SurveyTmp.lean"
+            tmp.write_text(lean_files[0].read_text(errors="replace"))
+            rc, out, t = run(["lake", "env", "lean", "SurveyTmp.lean"], lean_dir, step_timeout)
+            tmp.unlink(missing_ok=True)
+            errors = len(re.findall(r"(?m)^SurveyTmp\.lean:\d+:\d+: error", out))
+            r["lean_rc"], r["lean_s"], r["lean_errors"] = rc, round(t), errors
+            log += [f"--- lean: exit code {rc}, {errors} errors, {t:.0f} s",
+                    "\n".join([l for l in out.splitlines() if ": error" in l][:8])]
+        elif run_lean:
+            log.append(f"--- lean: skipped, {len(lean_files)} files")
+        r["stage"] = "translated"
+        group(f"{name}: translated ({r.get('local_functions', '?')} functions, {tasks} tasks)", "\n".join(log))
+
+    # report
+    head = "| Library | Rust lines | Charon | Aeneas | Functions | as axiom | `sorry` | Lean | Tasks |"
+    table = [head, "|---|---|---|---|---|---|---|---|---|"]
+    for r in results:
+        lean = "-" if "lean_rc" not in r else ("ok" if r["lean_rc"] == 0 else f"{r['lean_errors']} errors")
+        table.append(
+            f"| {r['name']} {r['version']} | {r.get('rust_lines', '-')} | {r.get('charon_rc', '-')} | {r.get('aeneas_rc', '-')} "
+            f"| {r.get('local_functions', '-')} | {r.get('local_opaque', '-')} | {r.get('sorry_in_lean', '-')} | {lean} | {r.get('tasks', '-')} |"
+        )
+    text = "\n".join(table)
+    print(text)
+    print("SURVEY-JSON-BEGIN")
+    print(json.dumps(results, separators=(",", ":")))
+    print("SURVEY-JSON-END", flush=True)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write("### Survey\n\n" + text + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
