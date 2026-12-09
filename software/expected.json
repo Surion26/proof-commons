@@ -1,0 +1,75 @@
+{
+  "counts": {
+    "proved automatically": 8,
+    "proved by hand": 0,
+    "refuted by hand": 4,
+    "open": 4
+  },
+  "sanity": "3 of 3 match",
+  "tasks": [
+    {
+      "rust_path": "adler2::algo::{impl core::ops::arith::MulAssign<u32> for adler2::algo::U32X4}::mul_assign",
+      "state": "refuted by hand"
+    },
+    {
+      "rust_path": "adler2::algo::{impl core::ops::arith::RemAssign<u32> for adler2::algo::U32X4}::rem_assign",
+      "state": "refuted by hand"
+    },
+    {
+      "rust_path": "adler2::algo::{impl core::ops::arith::AddAssign<adler2::algo::U32X4> for adler2::algo::U32X4}::add_assign",
+      "state": "refuted by hand"
+    },
+    {
+      "rust_path": "adler2::algo::{adler2::algo::U32X4}::from",
+      "state": "refuted by hand"
+    },
+    {
+      "rust_path": "adler2::algo::{adler2::Adler32}::compute",
+      "state": "open"
+    },
+    {
+      "rust_path": "adler2::algo::{impl core::clone::Clone for adler2::algo::U32X4}::clone",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{impl core::fmt::Debug for adler2::Adler32}::fmt",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{impl core::clone::Clone for adler2::Adler32}::clone",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{impl core::default::Default for adler2::Adler32}::default",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{adler2::Adler32}::new",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{adler2::Adler32}::from_checksum",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{adler2::Adler32}::checksum",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::{adler2::Adler32}::write_slice",
+      "state": "open"
+    },
+    {
+      "rust_path": "adler2::{impl core::hash::Hasher for adler2::Adler32}::write",
+      "state": "open"
+    },
+    {
+      "rust_path": "adler2::{impl core::hash::Hasher for adler2::Adler32}::finish",
+      "state": "proved automatically"
+    },
+    {
+      "rust_path": "adler2::adler32_slice",
+      "state": "open"
+    }
+  ]
+}

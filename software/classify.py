@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Let Lean check the proof attempts and count how each task stands.
 
-Usage:  python3 classify.py LEAN_DIR
+Usage:  python3 classify.py LEAN_DIR [EXPECTED_JSON]
 
 A task counts as settled only if Lean accepts the theorem and its axiom
-report lists nothing beyond the three standard axioms.
+report lists nothing beyond the three standard axioms. With EXPECTED_JSON
+the exit code is 1 if the outcome differs from the recorded one.
 """
 
 from __future__ import annotations
@@ -78,10 +79,15 @@ def main() -> int:
             f"#print axioms {ns}.Settled.{tid}" for tid in by_hand) + "\n")
         show("Lean's output for the hand-written proofs", settled_out)
 
-    scratch_path = lean_dir / "Scratch.lean"
-    if scratch_path.is_file():
-        show("Lean's output for Scratch.lean (experiments only)",
-             lean(lean_dir, "ScratchCheck.lean", scratch_path.read_text(encoding="utf-8")))
+    # Does the Lean model return the checksums the Rust tests expect?
+    sanity = "not checked"
+    sanity_path = lean_dir / "Sanity.lean"
+    if sanity_path.is_file():
+        sanity_src = sanity_path.read_text(encoding="utf-8")
+        sanity_out = lean(lean_dir, "SanityCheck.lean", sanity_src)
+        show("Lean's output for the comparison with the Rust tests", sanity_out or "(no messages)")
+        n = len(re.findall(r"^#guard", sanity_src, re.M))
+        sanity = f"{n} of {n} match" if "error" not in sanity_out else "MISMATCH or error"
 
     rows, counts = [], {"proved automatically": 0, "proved by hand": 0, "refuted by hand": 0, "open": 0}
     for t in tasks:
@@ -97,16 +103,23 @@ def main() -> int:
     report = ["| Rust function | \"never fails\" |", "|---|---|"]
     report += [f"| `{path}` | {state} |" for path, state in rows]
     report += ["", f"{len(tasks)} tasks: " + ", ".join(f"{n} {k}" for k, n in counts.items())]
+    report += ["", f"Checksums of the Lean model against the Rust library's own tests: {sanity}"]
     text = "\n".join(report)
     print(text, flush=True)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
             fh.write("### Tasks generated from the Rust library\n\n" + text + "\n")
-    (lean_dir / "result.json").write_text(
-        json.dumps({"counts": counts, "tasks": [{"rust_path": p, "state": s} for p, s in rows]}, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    result = {"counts": counts, "sanity": sanity, "tasks": [{"rust_path": p, "state": s} for p, s in rows]}
+    text = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
+    (lean_dir / "result.json").write_text(text, encoding="utf-8")
+    if len(sys.argv) > 2:
+        expected = Path(sys.argv[2])
+        if not expected.is_file() or expected.read_text(encoding="utf-8") != text:
+            print("The outcome differs from the recorded one (software/expected.json):")
+            print(text)
+            return 1
+        print("The outcome is the recorded one (software/expected.json).")
     return 0
 
 

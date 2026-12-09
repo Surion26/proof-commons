@@ -110,6 +110,13 @@ Known limits: only declarations with a single open proof; options are read
 from a `lakefile.toml` only; "still open today" is a text comparison; no
 points are given for these tasks.
 
+## Experimental: tasks generated from real software
+
+A second experiment generates tasks mechanically from a real Rust library,
+without anyone writing a specification: for every function, "this function
+never fails". See [`software/README.md`](software/README.md) for what it does,
+the result and what it does not show.
+
 ## Limits of this prototype
 
 - The checker has not been audited. If you find a way to get a wrong proof

@@ -2,8 +2,9 @@
 # Software test: translate a real Rust library into Lean, generate one task
 # per function ("never fails") and count how the tasks stand.
 #
-# Exploratory: every step reports what happened and the script goes on, so
-# that one run shows as much as possible. It ends with exit code 0.
+# Every step reports what happened and the script goes on, so that one run
+# shows as much as possible. At the end it fails if anything differs from
+# what the repository records (translation, task files, outcome).
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -105,11 +106,19 @@ BUILD=${PIPESTATUS[0]}
 echo "lake build exit code: $BUILD"
 echo "::endgroup::"
 
-python3 "$HERE/classify.py" "$LEAN_DIR"
+python3 "$HERE/classify.py" "$LEAN_DIR" "$HERE/expected.json"
+OUTCOME=$?
 
 note ""
 note "- translator: $AENEAS_TAG; library: $CRATE_NAME @ ${CRATE_COMMIT:0:7}"
 note "- fresh translation: $REPRO"
 note "- task files identical to the repository: $TASKS_SAME"
 note "- Lean build of translation and statements: exit code $BUILD"
-exit 0
+
+# The run fails if anything differs from what the repository records.
+FAIL=0
+[ "$REPRO" = "identical to the file in the repository" ] || FAIL=1
+[ "$TASKS_SAME" = yes ] || FAIL=1
+[ "$BUILD" = 0 ] || FAIL=1
+[ "$OUTCOME" = 0 ] || FAIL=1
+exit $FAIL
