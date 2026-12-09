@@ -65,7 +65,8 @@ A solution is accepted when all of the following hold:
   line, `--` comments only, no commands starting with `#`, no `set_option`,
   no attributes, no new syntax or macros. The full list is at the top of
   [`scripts/check.py`](scripts/check.py).
-- The pull request touches nothing except your own solution files.
+- The pull request touches nothing except your own solution files. A second
+  check, shown as "Submission guard" on the pull request, verifies this.
 
 To run the check yourself, install Lean, then run `lake build` followed by
 `python3 scripts/check.py`.
@@ -76,6 +77,7 @@ To run the check yourself, install Lean, then run `lake build` followed by
   accepted, please open an issue: finding a loophole is a contribution.
 - A proof shows that `v2` behaves like `v1`. It does not show that `v1` was
   right in the first place.
-- Merging is still a manual click by a maintainer once the checks are green.
+- Merging is still a manual click by a maintainer. A submission is merged
+  only when both "Check all solutions" and "Submission guard" are green.
 - No license has been chosen yet. This will be settled before the project is
   announced.

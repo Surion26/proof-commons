@@ -1,22 +1,30 @@
 name: Submission guard
 
-# Checks which files a pull request touches. This workflow always runs the
-# version stored on main and never checks out or runs code from the pull
-# request, so a pull request cannot switch it off.
+# Checks which files a pull request touches and reports the result as a
+# status called "Submission guard" on the pull request.
+#
+# It starts after "Verify proofs" has finished for a pull request. GitHub
+# always runs the version of this file that is stored on main, and the job
+# never checks out or runs code from the pull request, so a pull request
+# cannot switch it off or change it.
 #
 # A submission may only add or change the participant's own solution files:
 #   solutions/TNN/<their GitHub user name>.lean
 
 on:
-  pull_request_target:
+  workflow_run:
+    workflows: ["Verify proofs"]
+    types: [completed]
 
 permissions:
   contents: read
   pull-requests: read
+  statuses: write
 
 jobs:
   guard:
     name: Only own solution files
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -24,32 +32,48 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
           OWNER: ${{ github.repository_owner }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
-            --jq '.[] | .filename, (.previous_filename // empty)')
-          bad=0
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-            dir=$(dirname -- "$file")
-            base=$(basename -- "$file")
-            if [[ "$dir" =~ ^solutions/T[0-9][0-9]$ ]] && [ "$base" = "$AUTHOR.lean" ]; then
-              echo "ok:          $file"
+
+          report() {  # report STATE DESCRIPTION
+            gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$1" \
+              -f context="Submission guard" -f description="$2" > /dev/null
+            echo "$1: $2"
+          }
+
+          prs=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+            --jq '.[] | "\(.number)\t\(.user.login)\t\(.head.sha)"')
+
+          found=0
+          while IFS=$'\t' read -r number author sha; do
+            [ "$sha" = "$HEAD_SHA" ] || continue
+            found=1
+            echo "Pull request #$number by $author"
+            files=$(gh api "repos/$REPO/pulls/$number/files" --paginate \
+              --jq '.[] | .filename, (.previous_filename // empty)')
+            bad=0
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              dir=$(dirname -- "$file")
+              base=$(basename -- "$file")
+              if [[ "$dir" =~ ^solutions/T[0-9][0-9]$ ]] && [ "$base" = "$author.lean" ]; then
+                echo "ok:          $file"
+              else
+                echo "not allowed: $file"
+                bad=1
+              fi
+            done <<< "$files"
+            if [ "$bad" -eq 0 ]; then
+              report success "Only $author's own solution files are touched."
+            elif [ "$author" = "$OWNER" ]; then
+              report success "Maintenance pull request by the owner, not a submission."
             else
-              echo "not allowed: $file"
-              bad=1
+              report failure "A submission may only touch solutions/TNN/$author.lean"
             fi
-          done <<< "$files"
-          if [ "$bad" -eq 0 ]; then
-            echo "This pull request only touches $AUTHOR's own solution files."
-            exit 0
+          done <<< "$prs"
+
+          if [ "$found" -eq 0 ]; then
+            echo "No open pull request found for commit $HEAD_SHA."
           fi
-          if [ "$AUTHOR" = "$OWNER" ]; then
-            echo "::notice::Maintenance pull request by the repository owner. It is not a submission."
-            exit 0
-          fi
-          echo "::error::A submission may only add or change solutions/TNN/$AUTHOR.lean"
-          exit 1
