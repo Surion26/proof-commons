@@ -1,0 +1,16 @@
+{
+  "id": "R1",
+  "title": "FormalBook, chapter 8: the series of the exponential function",
+  "repo": {
+    "remote": "https://github.com/mo271/FormalBook",
+    "commit": "5f67ecf6b7dc2763b84bfc1d0111d4604410f49c",
+    "lean_version": "v4.34.0-rc2"
+  },
+  "location": {"path": "FormalBook/Chapter_08.lean", "start_line": 57, "start_column": 2, "end_line": 57, "end_column": 7},
+  "source": {
+    "dataset": "https://github.com/austinletson/sorrydb-data",
+    "dataset_commit": "1e37f5306fefe564bb758fb80b2b9e7da0c9def2",
+    "sorrydb_id": "b78d546d6b49b87a6f2c8cad82d4d8bf2c4932526fba7d504ddb449af82b18cc",
+    "open_since": "2023-04-09"
+  }
+}

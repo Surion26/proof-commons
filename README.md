@@ -71,6 +71,45 @@ A solution is accepted when all of the following hold:
 To run the check yourself, install Lean, then run `lake build` followed by
 `python3 scripts/check.py`.
 
+## Experimental: real tasks, checked inside their original project
+
+The eleven tasks above were written for this prototype. Real tasks would come
+from elsewhere: open proofs (`sorry`) in public Lean projects. For those, a
+proof only counts if it holds inside the project it belongs to, with that
+project's own definitions and imports.
+
+`scripts/verify_in_project.py` does this check. It fetches the project at a
+fixed commit, puts the submitted text in place of the `sorry` and lets Lean
+check the file again. It accepts only if
+
+- Lean reports no error,
+- the declaration no longer uses `sorry`,
+- the declaration relies on no axioms it did not rely on before
+  (apart from the three standard ones),
+- every other open proof in the file is still there, unchanged.
+
+It also reports whether the task is still open in the project today.
+
+`real/selftest.json` lists control cases with a known outcome (a right proof,
+a wrong proof, `sorry` under another name, a shortcut through an axiom, an
+attempt to start a new declaration) and two tasks from a real project. The
+workflow "Verify in original project (experimental)" runs them.
+
+What the first runs showed (FormalBook, chapter 8, at the commit recorded in
+the SorryDB dataset):
+
+- The two-line proof that Lean accepts on its own, with all of Mathlib
+  imported, is rejected inside the project: the lemmas it uses are not
+  visible from the task's file (`R1-a`, `R1-b`).
+- A longer proof that uses only what that file can see is accepted (`R1-c`).
+- Both tasks were closed in the project itself a few weeks after the dataset
+  snapshot. A list of open tasks goes stale: before any reward, a task has to
+  be compared with the project's current state.
+
+Known limits: only declarations with a single open proof; options are read
+from a `lakefile.toml` only; "still open today" is a text comparison; no
+points are given for these tasks.
+
 ## Limits of this prototype
 
 - The checker has not been audited. If you find a way to get a wrong proof

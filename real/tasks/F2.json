@@ -1,0 +1,6 @@
+{
+  "id": "F2",
+  "title": "Test fixture: a declaration with two open proofs",
+  "repo": {"remote": "self", "commit": null},
+  "location": {"path": "ProofCommons/Fixture.lean", "start_line": 17, "start_column": 4, "end_line": 17, "end_column": 9}
+}
