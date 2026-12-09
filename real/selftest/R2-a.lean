@@ -1,0 +1,5 @@
+constructor
+· rintro h a b rfl
+  exact h ⟨(a : ℚ) / b, by simp⟩
+· rintro h ⟨q, rfl⟩
+  exact h q.num q.den (by exact_mod_cast Rat.cast_def q)

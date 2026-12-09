@@ -1,0 +1,1 @@
+exact hasSum_zero

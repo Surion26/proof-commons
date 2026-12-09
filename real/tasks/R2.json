@@ -1,0 +1,16 @@
+{
+  "id": "R2",
+  "title": "FormalBook, chapter 8: irrational means not a fraction",
+  "repo": {
+    "remote": "https://github.com/mo271/FormalBook",
+    "commit": "5f67ecf6b7dc2763b84bfc1d0111d4604410f49c",
+    "lean_version": "v4.34.0-rc2"
+  },
+  "location": {"path": "FormalBook/Chapter_08.lean", "start_line": 48, "start_column": 2, "end_line": 48, "end_column": 7},
+  "source": {
+    "dataset": "https://github.com/austinletson/sorrydb-data",
+    "dataset_commit": "1e37f5306fefe564bb758fb80b2b9e7da0c9def2",
+    "sorrydb_id": "a427a0edc3fa6d7586b0537fac4ea48850e6f495d5fecb69e3340dc387358e66",
+    "open_since": "2023-04-09"
+  }
+}

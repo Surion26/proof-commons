@@ -71,6 +71,33 @@ A solution is accepted when all of the following hold:
 To run the check yourself, install Lean, then run `lake build` followed by
 `python3 scripts/check.py`.
 
+## Experimental: real tasks, checked inside their original project
+
+The eleven tasks above were written for this prototype. Real tasks would come
+from elsewhere: open proofs (`sorry`) in public Lean projects. For those, a
+proof only counts if it holds inside the project it belongs to, with that
+project's own definitions and imports.
+
+`scripts/verify_in_project.py` does this check. It fetches the project at a
+fixed commit, puts the submitted text in place of the `sorry` and lets Lean
+check the file again. It accepts only if
+
+- Lean reports no error,
+- the declaration no longer uses `sorry`,
+- the declaration relies on no axioms it did not rely on before
+  (apart from the three standard ones),
+- every other open proof in the file is still there, unchanged.
+
+It also reports whether the task is still open in the project today.
+
+`real/selftest.json` lists control cases with a known outcome (a right proof,
+a wrong proof, `sorry` under another name, a shortcut through an axiom, an
+attempt to start a new declaration) and two tasks from a real project. The
+workflow "Verify in original project (experimental)" runs them.
+
+Known limits: only declarations with a single open proof; options are read
+from a `lakefile.toml` only; no points are given for these tasks.
+
 ## Limits of this prototype
 
 - The checker has not been audited. If you find a way to get a wrong proof
