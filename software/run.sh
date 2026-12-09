@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Software test, step 1: translate a real Rust library into Lean.
+# Software test: translate a real Rust library into Lean, generate one task
+# per function ("never fails") and count how the tasks stand.
 #
 # Exploratory: every step reports what happened and the script goes on, so
 # that one run shows as much as possible. It ends with exit code 0.
@@ -65,20 +66,50 @@ for f in $(find "$WORK/out" -type f -name '*.lean' | sort); do
   echo "::endgroup::"
 done
 
-echo "::group::5. Let Lean check the translation"
-cp -r "$HERE/lean" "$WORK/lean"
-find "$WORK/out" -type f -name '*.lean' -exec cp {} "$WORK/lean/" \;
-cd "$WORK/lean"
-ls -la
-time lake update 2>&1 | tail -20
-time lake exe cache get 2>&1 | tail -5
-time lake build 2>&1 | tail -60
-echo "lake build exit code: ${PIPESTATUS[0]}"
+LEAN_DIR="$HERE/lean"
+GENERATED="$WORK/out/Adler2.lean"
+
+echo "::group::5. Is the translation reproducible?"
+# The repository holds the translation from an earlier run. A fresh
+# translation of the same pinned source must give the same file.
+if cmp -s "$GENERATED" "$LEAN_DIR/Adler2.lean"; then
+  REPRO="identical to the file in the repository"
+else
+  REPRO="DIFFERENT from the file in the repository"
+  diff -u "$LEAN_DIR/Adler2.lean" "$GENERATED" | head -60
+fi
+echo "fresh translation: $REPRO"
+echo "exact copy of the fresh translation (gzip + base64):"
+gzip -9 -c "$GENERATED" | base64 -w 0; echo
 echo "::endgroup::"
 
-note "### Software test, step 1"
-note "- translator: $AENEAS_TAG"
-note "- library: $CRATE_NAME @ ${CRATE_COMMIT:0:7}"
-note "- generated Lean files: $(find "$WORK/out" -type f -name '*.lean' | wc -l)"
-note "- definitions in them: $(cat "$WORK"/out/*.lean 2>/dev/null | grep -c '^def \|^noncomputable def ')"
+echo "::group::6. Generate the tasks"
+python3 "$HERE/gen_tasks.py" "$GENERATED" "$WORK/gen"
+TASKS_SAME=yes
+for f in Tasks.lean Auto.lean tasks.json; do
+  cmp -s "$WORK/gen/$f" "$LEAN_DIR/$f" || { TASKS_SAME=no; diff -u "$LEAN_DIR/$f" "$WORK/gen/$f" | head -30; }
+done
+echo "generated task files identical to the repository: $TASKS_SAME"
+# From here on, Lean checks what was generated in this run.
+cp "$GENERATED" "$WORK/gen/Tasks.lean" "$WORK/gen/Auto.lean" "$WORK/gen/tasks.json" "$LEAN_DIR/"
+echo "::endgroup::"
+
+echo "::group::7. Build the translation and the task statements"
+cd "$LEAN_DIR"
+[ -f lake-manifest.json ] || { time lake update 2>&1 | tail -5; }
+echo "lake-manifest.json (gzip + base64):"
+gzip -9 -c lake-manifest.json | base64 -w 0; echo
+time lake exe cache get 2>&1 | tail -3
+time lake build 2>&1 | tail -15
+BUILD=${PIPESTATUS[0]}
+echo "lake build exit code: $BUILD"
+echo "::endgroup::"
+
+python3 "$HERE/classify.py" "$LEAN_DIR"
+
+note ""
+note "- translator: $AENEAS_TAG; library: $CRATE_NAME @ ${CRATE_COMMIT:0:7}"
+note "- fresh translation: $REPRO"
+note "- task files identical to the repository: $TASKS_SAME"
+note "- Lean build of translation and statements: exit code $BUILD"
 exit 0

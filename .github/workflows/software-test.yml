@@ -37,5 +37,11 @@ jobs:
       - name: Install Lean
         uses: leanprover/lean-action@v1
 
+      - name: Reuse the Lean build of earlier runs
+        uses: actions/cache@v4
+        with:
+          path: software/lean/.lake
+          key: software-lean-${{ hashFiles('software/lean/lakefile.toml', 'software/lean/lean-toolchain') }}
+
       - name: Run the test
         run: bash software/run.sh
