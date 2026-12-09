@@ -7,9 +7,9 @@
   {"task": "real/tasks/F1.json", "proof": "real/selftest/F1-escape.lean", "expect": "reject"},
   {"task": "real/tasks/F2.json", "proof": "real/selftest/F2-partial.lean", "expect": "reject"},
   {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-wrong.lean", "expect": "reject"},
-  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-a.lean", "expect": "report"},
-  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-b.lean", "expect": "report"},
-  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-c.lean", "expect": "report"},
-  {"task": "real/tasks/R2.json", "proof": "real/selftest/R2-a.lean", "expect": "report"},
-  {"task": "real/tasks/R2.json", "proof": "real/selftest/R2-b.lean", "expect": "report"}
+  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-a.lean", "expect": "reject"},
+  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-b.lean", "expect": "reject"},
+  {"task": "real/tasks/R1.json", "proof": "real/selftest/R1-c.lean", "expect": "accept"},
+  {"task": "real/tasks/R2.json", "proof": "real/selftest/R2-a.lean", "expect": "accept"},
+  {"task": "real/tasks/R2.json", "proof": "real/selftest/R2-b.lean", "expect": "accept"}
 ]

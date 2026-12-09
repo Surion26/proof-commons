@@ -95,8 +95,20 @@ a wrong proof, `sorry` under another name, a shortcut through an axiom, an
 attempt to start a new declaration) and two tasks from a real project. The
 workflow "Verify in original project (experimental)" runs them.
 
+What the first runs showed (FormalBook, chapter 8, at the commit recorded in
+the SorryDB dataset):
+
+- The two-line proof that Lean accepts on its own, with all of Mathlib
+  imported, is rejected inside the project: the lemmas it uses are not
+  visible from the task's file (`R1-a`, `R1-b`).
+- A longer proof that uses only what that file can see is accepted (`R1-c`).
+- Both tasks were closed in the project itself a few weeks after the dataset
+  snapshot. A list of open tasks goes stale: before any reward, a task has to
+  be compared with the project's current state.
+
 Known limits: only declarations with a single open proof; options are read
-from a `lakefile.toml` only; no points are given for these tasks.
+from a `lakefile.toml` only; "still open today" is a text comparison; no
+points are given for these tasks.
 
 ## Limits of this prototype
 
