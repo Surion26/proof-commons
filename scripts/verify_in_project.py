@@ -65,7 +65,10 @@ DECL_RE = re.compile(
     r"(theorem|lemma|def|abbrev|instance|example)\b\s*([^\s:({\[⦃]*)"
 )
 SCOPE_RE = re.compile(r"^\s*(namespace|section|mutual|end)\b[ \t]*(\S*)")
-MSG_RE = re.compile(r"^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): (?P<sev>warning|error): (?P<msg>.*)$")
+# Newer Lean versions print named errors, e.g. `error(lean.unknownIdentifier): ...`.
+MSG_RE = re.compile(
+    r"^(?P<file>.+?):(?P<line>\d+):(?P<col>\d+): (?P<sev>info|warning|error)(?:\([^)]*\))?: (?P<msg>.*)$"
+)
 SORRY_MSG_RE = re.compile(r"declaration uses [`'‘]sorry[`'’]")
 
 
@@ -207,12 +210,14 @@ def compile_text(project: Path, relpath: str, text: str, original: str, options:
         rc, out = sh(["lake", "env", "lean", *options, relpath], project, 1800)
     finally:
         target.write_text(original, encoding="utf-8")
-    messages = []
+    messages = []  # (line, column, severity, full text of the message)
     for line in out.splitlines():
         m = MSG_RE.match(line)
         if m:
-            messages.append((int(m["line"]), int(m["col"]), m["sev"], m["msg"]))
-    return rc, messages, out
+            messages.append([int(m["line"]), int(m["col"]), m["sev"], m["msg"]])
+        elif messages:
+            messages[-1][3] += "\n" + line
+    return rc, [tuple(m) for m in messages], out
 
 
 def sorry_positions(messages) -> list[tuple[int, int]]:
@@ -328,7 +333,10 @@ def apply_proof(source: str, loc: dict, proof: str) -> tuple[str, int]:
 def judge(base: dict, loc: dict, added: int, rc: int, messages, out: str) -> tuple[bool, str]:
     errors = [(l, msg) for l, _, sev, msg in messages if sev == "error"]
     if errors:
-        return False, f"Lean reported an error at line {errors[0][0]}: {errors[0][1]}"
+        first = " ".join(errors[0][1].split())
+        if len(first) > 300:
+            first = first[:300] + " ..."
+        return False, f"Lean reported an error at line {errors[0][0]}: {first}"
     if rc != 0:
         return False, "Lean failed:\n" + tail(out, 6)
     sl = loc["start_line"]
@@ -390,6 +398,10 @@ def main() -> int:
                         projects[tid], loc["path"], new_text + base["suffix"], base["original"], base["options"]
                     )
                     ok, message = judge(base, loc, added, rc, messages, out)
+                    if not ok and case.get("expect", "report") == "report":
+                        print(f"::group::Lean's output for {case['proof']}")
+                        print("\n".join(out.splitlines()[:80]))
+                        print("::endgroup::", flush=True)
                 verdict = "accept" if ok else "reject"
             expect = case.get("expect", "report")
             flag = ""
