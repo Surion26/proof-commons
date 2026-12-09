@@ -1,0 +1,43 @@
+name: Software survey (experimental)
+
+# How much of the most used Rust libraries can be translated into Lean?
+# Runs Charon and Aeneas with default settings on the most downloaded crates
+# and records what comes out. Read-only token, no secrets.
+
+on:
+  pull_request:
+    paths:
+      - "software/survey/**"
+      - "software/survey.py"
+      - ".github/workflows/software-survey.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: software-survey-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  survey:
+    name: Translate the most used Rust libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Lean
+        uses: leanprover/lean-action@v1
+
+      - name: Reuse the Lean build of earlier runs
+        uses: actions/cache/restore@v4
+        with:
+          path: software/lean/.lake
+          key: software-lean-${{ hashFiles('software/lean/lakefile.toml', 'software/lean/lean-toolchain') }}
+
+      - name: Run the survey
+        run: python3 software/survey.py

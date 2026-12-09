@@ -38,6 +38,28 @@ translation. From them, 16 tasks were generated:
 The four open tasks come down to one hard proof: the checksum loop never
 overflows. Nobody has attempted it here.
 
+## Survey: the 50 most used libraries
+
+How large is the pool that software could supply? `survey.py` runs the same
+translation on the 50 most downloaded libraries of crates.io (list in
+`survey/crates.txt`), with the same settings for all, and counts the
+functions whose translation Lean accepts. Details in
+[`survey/RESULT.md`](survey/RESULT.md).
+
+- For 26 of the 50 libraries the translator stopped without output, 2 could
+  not be read at all, 22 gave Lean code. No library with functions went
+  through without errors.
+- Lean accepts the translation of 1,615 of about 25,700 functions: 6 %.
+  In the 22 libraries with output alone it is 37 %.
+- Of the 1,615, 813 are methods of trait implementations (much of it
+  generated code such as `clone` and `fmt`), 219 are closures, 583 are
+  ordinary functions and methods.
+
+The 6 % are a lower bound: one unsupported item stops a whole library, and
+translating function by function would save more. Either way, what software
+can supply today is set by what the translation tool covers, not by how much
+software exists.
+
 ## What this does not show
 
 - One small library is not "software". Aeneas covers a subset of safe Rust;
