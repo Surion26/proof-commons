@@ -121,7 +121,8 @@ namespace {namespace}
 
 
 def statement(task: dict) -> str:
-    call = " ".join([task["short_name"]] + task["args"])
+    # The full name, so that it cannot be mistaken for the statement itself.
+    call = " ".join(["_root_." + task["lean_name"]] + task["args"])
     body = f"WP.spec ({call}) (fun _ => True)"
     if task["binders"]:
         return "∀ " + " ".join(task["binders"]) + ",\n    " + body
@@ -150,7 +151,7 @@ def render_auto(namespace: str, tasks: list[dict]) -> str:
         out.append(
             f"theorem Auto.{t['id']} : NeverFails.{t['id']} := by\n"
             f"  first\n"
-            f"    | (unfold NeverFails.{t['id']}; intros; unfold {t['short_name']}; step*; done)\n"
+            f"    | (unfold NeverFails.{t['id']}; intros; unfold _root_.{t['lean_name']}; step*; done)\n"
             f"    | sorry\n"
         )
     out.append(f"end {namespace}\n")

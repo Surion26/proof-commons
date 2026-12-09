@@ -9,94 +9,94 @@ namespace adler2
     (src/algo.rs, lines 149:4-154:5) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_U32X4_Insts_CoreOpsArithMulAssignU32_mul_assign : Prop :=
   ∀ (self : algo.U32X4) (rhs : Std.U32),
-    WP.spec (algo.U32X4.Insts.CoreOpsArithMulAssignU32.mul_assign self rhs) (fun _ => True)
+    WP.spec (_root_.adler2.algo.U32X4.Insts.CoreOpsArithMulAssignU32.mul_assign self rhs) (fun _ => True)
 
 /-- The Rust function `adler2::algo::{impl core::ops::arith::RemAssign<u32> for adler2::algo::U32X4}::rem_assign`
     (src/algo.rs, lines 139:4-144:5) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_U32X4_Insts_CoreOpsArithRemAssignU32_rem_assign : Prop :=
   ∀ (self : algo.U32X4) (quotient : Std.U32),
-    WP.spec (algo.U32X4.Insts.CoreOpsArithRemAssignU32.rem_assign self quotient) (fun _ => True)
+    WP.spec (_root_.adler2.algo.U32X4.Insts.CoreOpsArithRemAssignU32.rem_assign self quotient) (fun _ => True)
 
 /-- The Rust function `adler2::algo::{impl core::ops::arith::AddAssign<adler2::algo::U32X4> for adler2::algo::U32X4}::add_assign`
     (src/algo.rs, lines 128:4-134:5) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_U32X4_Insts_CoreOpsArithAddAssignU32X4_add_assign : Prop :=
   ∀ (self : algo.U32X4) (other : algo.U32X4),
-    WP.spec (algo.U32X4.Insts.CoreOpsArithAddAssignU32X4.add_assign self other) (fun _ => True)
+    WP.spec (_root_.adler2.algo.U32X4.Insts.CoreOpsArithAddAssignU32X4.add_assign self other) (fun _ => True)
 
 /-- The Rust function `adler2::algo::{adler2::algo::U32X4}::from`
     (src/algo.rs, lines 116:4-123:5) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_U32X4_from : Prop :=
   ∀ (bytes : Slice Std.U8),
-    WP.spec (algo.U32X4.from bytes) (fun _ => True)
+    WP.spec (_root_.adler2.algo.U32X4.from bytes) (fun _ => True)
 
 /-- The Rust function `adler2::algo::{adler2::Adler32}::compute`
     (src/algo.rs, lines 5:4-108:5) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_Adler32_compute : Prop :=
   ∀ (self : Adler32) (bytes : Slice Std.U8),
-    WP.spec (algo.Adler32.compute self bytes) (fun _ => True)
+    WP.spec (_root_.adler2.algo.Adler32.compute self bytes) (fun _ => True)
 
 /-- The Rust function `adler2::algo::{impl core::clone::Clone for adler2::algo::U32X4}::clone`
     (src/algo.rs, lines 111:15-111:20) never fails: for all inputs it returns a value. -/
 def NeverFails.algo_U32X4_Insts_CoreCloneClone_clone : Prop :=
   ∀ (self : algo.U32X4),
-    WP.spec (algo.U32X4.Insts.CoreCloneClone.clone self) (fun _ => True)
+    WP.spec (_root_.adler2.algo.U32X4.Insts.CoreCloneClone.clone self) (fun _ => True)
 
 /-- The Rust function `adler2::{impl core::fmt::Debug for adler2::Adler32}::fmt`
     (src/lib.rs, lines 86:9-86:14) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_Insts_CoreFmtDebug_fmt : Prop :=
   ∀ (self : Adler32) (f : core.fmt.Formatter),
-    WP.spec (Adler32.Insts.CoreFmtDebug.fmt self f) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.Insts.CoreFmtDebug.fmt self f) (fun _ => True)
 
 /-- The Rust function `adler2::{impl core::clone::Clone for adler2::Adler32}::clone`
     (src/lib.rs, lines 86:22-86:27) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_Insts_CoreCloneClone_clone : Prop :=
   ∀ (self : Adler32),
-    WP.spec (Adler32.Insts.CoreCloneClone.clone self) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.Insts.CoreCloneClone.clone self) (fun _ => True)
 
 /-- The Rust function `adler2::{impl core::default::Default for adler2::Adler32}::default`
     (src/lib.rs, lines 149:4-151:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_Insts_CoreDefaultDefault_default : Prop :=
-  WP.spec (Adler32.Insts.CoreDefaultDefault.default) (fun _ => True)
+  WP.spec (_root_.adler2.Adler32.Insts.CoreDefaultDefault.default) (fun _ => True)
 
 /-- The Rust function `adler2::{adler2::Adler32}::new`
     (src/lib.rs, lines 95:4-97:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_new : Prop :=
-  WP.spec (Adler32.new) (fun _ => True)
+  WP.spec (_root_.adler2.Adler32.new) (fun _ => True)
 
 /-- The Rust function `adler2::{adler2::Adler32}::from_checksum`
     (src/lib.rs, lines 125:4-130:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_from_checksum : Prop :=
   ∀ (sum : Std.U32),
-    WP.spec (Adler32.from_checksum sum) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.from_checksum sum) (fun _ => True)
 
 /-- The Rust function `adler2::{adler2::Adler32}::checksum`
     (src/lib.rs, lines 134:4-136:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_checksum : Prop :=
   ∀ (self : Adler32),
-    WP.spec (Adler32.checksum self) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.checksum self) (fun _ => True)
 
 /-- The Rust function `adler2::{adler2::Adler32}::write_slice`
     (src/lib.rs, lines 142:4-144:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_write_slice : Prop :=
   ∀ (self : Adler32) (bytes : Slice Std.U8),
-    WP.spec (Adler32.write_slice self bytes) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.write_slice self bytes) (fun _ => True)
 
 /-- The Rust function `adler2::{impl core::hash::Hasher for adler2::Adler32}::write`
     (src/lib.rs, lines 160:4-162:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_Insts_CoreHashHasher_write : Prop :=
   ∀ (self : Adler32) (bytes : Slice Std.U8),
-    WP.spec (Adler32.Insts.CoreHashHasher.write self bytes) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.Insts.CoreHashHasher.write self bytes) (fun _ => True)
 
 /-- The Rust function `adler2::{impl core::hash::Hasher for adler2::Adler32}::finish`
     (src/lib.rs, lines 156:4-158:5) never fails: for all inputs it returns a value. -/
 def NeverFails.Adler32_Insts_CoreHashHasher_finish : Prop :=
   ∀ (self : Adler32),
-    WP.spec (Adler32.Insts.CoreHashHasher.finish self) (fun _ => True)
+    WP.spec (_root_.adler2.Adler32.Insts.CoreHashHasher.finish self) (fun _ => True)
 
 /-- The Rust function `adler2::adler32_slice`
     (src/lib.rs, lines 170:0-174:1) never fails: for all inputs it returns a value. -/
 def NeverFails.adler32_slice : Prop :=
   ∀ (data : Slice Std.U8),
-    WP.spec (adler32_slice data) (fun _ => True)
+    WP.spec (_root_.adler2.adler32_slice data) (fun _ => True)
 
 end adler2

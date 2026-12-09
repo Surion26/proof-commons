@@ -10,82 +10,82 @@ is left open with `sorry`; the test counts those. -/
 
 theorem Auto.algo_U32X4_Insts_CoreOpsArithMulAssignU32_mul_assign : NeverFails.algo_U32X4_Insts_CoreOpsArithMulAssignU32_mul_assign := by
   first
-    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithMulAssignU32_mul_assign; intros; unfold algo.U32X4.Insts.CoreOpsArithMulAssignU32.mul_assign; step*; done)
+    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithMulAssignU32_mul_assign; intros; unfold _root_.adler2.algo.U32X4.Insts.CoreOpsArithMulAssignU32.mul_assign; step*; done)
     | sorry
 
 theorem Auto.algo_U32X4_Insts_CoreOpsArithRemAssignU32_rem_assign : NeverFails.algo_U32X4_Insts_CoreOpsArithRemAssignU32_rem_assign := by
   first
-    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithRemAssignU32_rem_assign; intros; unfold algo.U32X4.Insts.CoreOpsArithRemAssignU32.rem_assign; step*; done)
+    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithRemAssignU32_rem_assign; intros; unfold _root_.adler2.algo.U32X4.Insts.CoreOpsArithRemAssignU32.rem_assign; step*; done)
     | sorry
 
 theorem Auto.algo_U32X4_Insts_CoreOpsArithAddAssignU32X4_add_assign : NeverFails.algo_U32X4_Insts_CoreOpsArithAddAssignU32X4_add_assign := by
   first
-    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithAddAssignU32X4_add_assign; intros; unfold algo.U32X4.Insts.CoreOpsArithAddAssignU32X4.add_assign; step*; done)
+    | (unfold NeverFails.algo_U32X4_Insts_CoreOpsArithAddAssignU32X4_add_assign; intros; unfold _root_.adler2.algo.U32X4.Insts.CoreOpsArithAddAssignU32X4.add_assign; step*; done)
     | sorry
 
 theorem Auto.algo_U32X4_from : NeverFails.algo_U32X4_from := by
   first
-    | (unfold NeverFails.algo_U32X4_from; intros; unfold algo.U32X4.from; step*; done)
+    | (unfold NeverFails.algo_U32X4_from; intros; unfold _root_.adler2.algo.U32X4.from; step*; done)
     | sorry
 
 theorem Auto.algo_Adler32_compute : NeverFails.algo_Adler32_compute := by
   first
-    | (unfold NeverFails.algo_Adler32_compute; intros; unfold algo.Adler32.compute; step*; done)
+    | (unfold NeverFails.algo_Adler32_compute; intros; unfold _root_.adler2.algo.Adler32.compute; step*; done)
     | sorry
 
 theorem Auto.algo_U32X4_Insts_CoreCloneClone_clone : NeverFails.algo_U32X4_Insts_CoreCloneClone_clone := by
   first
-    | (unfold NeverFails.algo_U32X4_Insts_CoreCloneClone_clone; intros; unfold algo.U32X4.Insts.CoreCloneClone.clone; step*; done)
+    | (unfold NeverFails.algo_U32X4_Insts_CoreCloneClone_clone; intros; unfold _root_.adler2.algo.U32X4.Insts.CoreCloneClone.clone; step*; done)
     | sorry
 
 theorem Auto.Adler32_Insts_CoreFmtDebug_fmt : NeverFails.Adler32_Insts_CoreFmtDebug_fmt := by
   first
-    | (unfold NeverFails.Adler32_Insts_CoreFmtDebug_fmt; intros; unfold Adler32.Insts.CoreFmtDebug.fmt; step*; done)
+    | (unfold NeverFails.Adler32_Insts_CoreFmtDebug_fmt; intros; unfold _root_.adler2.Adler32.Insts.CoreFmtDebug.fmt; step*; done)
     | sorry
 
 theorem Auto.Adler32_Insts_CoreCloneClone_clone : NeverFails.Adler32_Insts_CoreCloneClone_clone := by
   first
-    | (unfold NeverFails.Adler32_Insts_CoreCloneClone_clone; intros; unfold Adler32.Insts.CoreCloneClone.clone; step*; done)
+    | (unfold NeverFails.Adler32_Insts_CoreCloneClone_clone; intros; unfold _root_.adler2.Adler32.Insts.CoreCloneClone.clone; step*; done)
     | sorry
 
 theorem Auto.Adler32_Insts_CoreDefaultDefault_default : NeverFails.Adler32_Insts_CoreDefaultDefault_default := by
   first
-    | (unfold NeverFails.Adler32_Insts_CoreDefaultDefault_default; intros; unfold Adler32.Insts.CoreDefaultDefault.default; step*; done)
+    | (unfold NeverFails.Adler32_Insts_CoreDefaultDefault_default; intros; unfold _root_.adler2.Adler32.Insts.CoreDefaultDefault.default; step*; done)
     | sorry
 
 theorem Auto.Adler32_new : NeverFails.Adler32_new := by
   first
-    | (unfold NeverFails.Adler32_new; intros; unfold Adler32.new; step*; done)
+    | (unfold NeverFails.Adler32_new; intros; unfold _root_.adler2.Adler32.new; step*; done)
     | sorry
 
 theorem Auto.Adler32_from_checksum : NeverFails.Adler32_from_checksum := by
   first
-    | (unfold NeverFails.Adler32_from_checksum; intros; unfold Adler32.from_checksum; step*; done)
+    | (unfold NeverFails.Adler32_from_checksum; intros; unfold _root_.adler2.Adler32.from_checksum; step*; done)
     | sorry
 
 theorem Auto.Adler32_checksum : NeverFails.Adler32_checksum := by
   first
-    | (unfold NeverFails.Adler32_checksum; intros; unfold Adler32.checksum; step*; done)
+    | (unfold NeverFails.Adler32_checksum; intros; unfold _root_.adler2.Adler32.checksum; step*; done)
     | sorry
 
 theorem Auto.Adler32_write_slice : NeverFails.Adler32_write_slice := by
   first
-    | (unfold NeverFails.Adler32_write_slice; intros; unfold Adler32.write_slice; step*; done)
+    | (unfold NeverFails.Adler32_write_slice; intros; unfold _root_.adler2.Adler32.write_slice; step*; done)
     | sorry
 
 theorem Auto.Adler32_Insts_CoreHashHasher_write : NeverFails.Adler32_Insts_CoreHashHasher_write := by
   first
-    | (unfold NeverFails.Adler32_Insts_CoreHashHasher_write; intros; unfold Adler32.Insts.CoreHashHasher.write; step*; done)
+    | (unfold NeverFails.Adler32_Insts_CoreHashHasher_write; intros; unfold _root_.adler2.Adler32.Insts.CoreHashHasher.write; step*; done)
     | sorry
 
 theorem Auto.Adler32_Insts_CoreHashHasher_finish : NeverFails.Adler32_Insts_CoreHashHasher_finish := by
   first
-    | (unfold NeverFails.Adler32_Insts_CoreHashHasher_finish; intros; unfold Adler32.Insts.CoreHashHasher.finish; step*; done)
+    | (unfold NeverFails.Adler32_Insts_CoreHashHasher_finish; intros; unfold _root_.adler2.Adler32.Insts.CoreHashHasher.finish; step*; done)
     | sorry
 
 theorem Auto.adler32_slice : NeverFails.adler32_slice := by
   first
-    | (unfold NeverFails.adler32_slice; intros; unfold adler32_slice; step*; done)
+    | (unfold NeverFails.adler32_slice; intros; unfold _root_.adler2.adler32_slice; step*; done)
     | sorry
 
 end adler2
