@@ -2,6 +2,8 @@
 import Adler2
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.unusedVariables false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
 
 namespace adler2
 

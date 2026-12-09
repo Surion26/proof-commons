@@ -6,38 +6,29 @@ set_option linter.unusedVariables false
 
 namespace adler2
 
--- Does the Lean model compute the same checksums as the Rust tests expect?
+-- Does the Lean model compute the checksums that the Rust tests expect?
+-- Rust test `zeroes`: adler32_slice(&[]) == 1
 #eval adler32_slice (Slice.new Std.U8)
-#eval adler32_slice (Slice.from [87#u8, 105#u8, 107#u8, 105#u8, 112#u8, 101#u8, 100#u8, 105#u8, 97#u8] (by decide))
-#eval algo.U32X4.from (Slice.new Std.U8)
-#eval algo.U32X4.Insts.CoreOpsArithRemAssignU32.rem_assign (Array.repeat 4#usize 0#u32) 0#u32
-#eval algo.U32X4.Insts.CoreOpsArithAddAssignU32X4.add_assign (Array.repeat 4#usize 4294967295#u32) (Array.repeat 4#usize 1#u32)
-#eval algo.U32X4.Insts.CoreOpsArithMulAssignU32.mul_assign (Array.repeat 4#usize 65536#u32) 65536#u32
+-- Rust test `wiki`: adler32_slice(b"Wikipedia") == 0x11E60398
+#eval adler32_slice (Slice.from [87#u8, 105#u8, 107#u8, 105#u8, 112#u8, 101#u8, 100#u8, 105#u8, 97#u8] (by simp))
+#eval adler32_slice (Slice.from [87#u8, 105#u8, 107#u8, 105#u8, 112#u8, 101#u8, 100#u8, 105#u8, 97#u8] (by scalar_tac))
+-- Rust test `ones`: adler32_slice(&[0xff; 1024]) == 0x79a6fc2e
+#eval adler32_slice (Slice.from (List.replicate 1024 255#u8) (by simp))
+#eval adler32_slice (Slice.from (List.replicate 1024 255#u8) (by scalar_tac))
+-- Rust test `mixed`: adler32_slice(&[0xA5; 1024 * 1024]) == 0xd5009ab1
+#eval adler32_slice (Slice.from (List.replicate 1048576 165#u8) (by simp))
 
-example : Slice.index_usize (Slice.new Std.U8) 0#usize = fail .arrayOutOfBounds := by simp [Slice.index_usize, Slice.new]
-example : Slice.index_usize (Slice.new Std.U8) 0#usize = fail .arrayOutOfBounds := by rfl
-example : (0#u32 % 0#u32 : Result Std.U32) = fail .divisionByZero := by simp
-example : (0#u32 % 0#u32 : Result Std.U32) = fail .divisionByZero := by rfl
-example : (0#u32 % 0#u32 : Result Std.U32) = fail .divisionByZero := by simp [HMod.hMod, UScalar.rem]
-example : (4294967295#u32 + 1#u32 : Result Std.U32) = fail .integerOverflow := by simp
-example : (4294967295#u32 + 1#u32 : Result Std.U32) = fail .integerOverflow := by rfl
-example : (4294967295#u32 + 1#u32 : Result Std.U32) = fail .integerOverflow := by simp +decide [HAdd.hAdd, UScalar.add]
-example : (65536#u32 * 65536#u32 : Result Std.U32) = fail .integerOverflow := by simp
-example : (65536#u32 * 65536#u32 : Result Std.U32) = fail .integerOverflow := by rfl
-example : Array.index_usize (Array.repeat 4#usize 0#u32) 0#usize = ok 0#u32 := by simp [Array.index_usize]
-example : Array.index_usize (Array.repeat 4#usize 0#u32) 0#usize = ok 0#u32 := by rfl
-
--- What does a plain attempt leave open?
-example (sum : Std.U32) : WP.spec (Adler32.from_checksum sum) (fun _ => True) := by
-  unfold Adler32.from_checksum
+example (self : Adler32) : WP.spec (Adler32.checksum self) (fun _ => True) := by
+  unfold Adler32.checksum
+  simp only [lift, bind_tc_ok]
   step*
 
 example (self : Adler32) : WP.spec (Adler32.checksum self) (fun _ => True) := by
   unfold Adler32.checksum
-  step*
+  simp [lift]
 
 example (self : Adler32) (f : core.fmt.Formatter) : WP.spec (Adler32.Insts.CoreFmtDebug.fmt self f) (fun _ => True) := by
   unfold Adler32.Insts.CoreFmtDebug.fmt
-  step*
+  simp
 
 end adler2
