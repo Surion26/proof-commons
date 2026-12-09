@@ -1,0 +1,8 @@
+name = "ProofCommons"
+version = "0.1.0"
+defaultTargets = ["ProofCommons"]
+
+# The library contains the tasks only. Solutions live in `solutions/` and are
+# checked one by one by `scripts/check.py`.
+[[lean_lib]]
+name = "ProofCommons"
