@@ -88,6 +88,9 @@ def parse(source: str) -> tuple[str, list[dict]]:
                 depth -= 1
             elif ch == ":" and depth == 0:
                 colon = pos
+        if colon is None:  # no declared return type: not a function with a `Result`
+            i = k + 1
+            continue
         binders_text, ret = rest[:colon].strip(), rest[colon + 1 :].strip()
         body = []
         i = k + 1

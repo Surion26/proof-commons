@@ -97,24 +97,34 @@ def charon_functions(pretty: str, crate: str) -> int:
     return count
 
 
-def accepted_functions(lean_text: str, error_lines: list[int]) -> tuple[int, int, set[str]]:
-    """(functions in the Lean file, functions Lean accepts, their Rust paths)."""
+def lean_functions(lean_text: str, error_lines: list[int], crate: str) -> list[dict]:
+    """The Rust functions in a generated Lean file, each with what Lean made of it.
+
+    `local`: the function belongs to the library itself (the file also holds
+    functions of its dependencies). `ok`: Lean accepts the definition, with no
+    error inside it, no `sorry`, and not replaced by an axiom. `can_fail`: the
+    return type is a `Result`, so "never fails" is a statement to settle.
+    """
     lines = lean_text.split("\n")
     starts = [i for i, l in enumerate(lines) if l.startswith("/--") or l.startswith("end ")]
-    total, ok = 0, set()
+    out = []
     for n, i in enumerate(starts):
         m = FUN_DOC.match(lines[i])
         if not m:
             continue
-        total += 1
         end = starts[n + 1] if n + 1 < len(starts) else len(lines)
         body = "\n".join(lines[i:end])
-        if re.search(r"(?m)^(?:noncomputable )?(?:axiom|opaque)\b", body) or re.search(r"\bsorry\b", body):
-            continue
-        if any(i < e <= end for e in error_lines):  # Lean counts lines from 1
-            continue
-        ok.add(m.group(1))
-    return total, len(ok), ok
+        header = body[body.find("-/") + 2 :]
+        header = " ".join(header.split(":=")[0].split())
+        opaque = bool(re.search(r"(?m)^(?:noncomputable )?(?:axiom|opaque)\b", body))
+        ok = not opaque and not re.search(r"\bsorry\b", body) and not any(i < e <= end for e in error_lines)
+        out.append({
+            "path": m.group(1),
+            "local": m.group(1).startswith(crate + "::"),
+            "ok": ok,
+            "can_fail": bool(re.search(r":\s*Result\b[^:]*$", header)),
+        })
+    return out
 
 
 def group(title: str, text: str) -> None:
@@ -256,13 +266,15 @@ def main() -> int:
             errors = len(error_lines)
             r["lean_rc"], r["lean_s"], r["lean_errors"] = rc, round(t), errors
             if rc != 124:
-                lean_text = lean_files[0].read_text(errors="replace")
-                total, ok, ok_paths = accepted_functions(lean_text, error_lines)
-                r["functions_in_lean"], r["functions_accepted"] = total, ok
-                try:
-                    r["tasks_accepted"] = sum(1 for t_ in gen_tasks.parse(lean_text)[1] if t_["rust_path"] in ok_paths)
-                except Exception as e:  # noqa: BLE001
-                    log.append(f"task count failed: {e}")
+                funs = lean_functions(lean_files[0].read_text(errors="replace"), error_lines, name.replace("-", "_"))
+                local = [f for f in funs if f["local"]]
+                r["functions_in_lean"] = len(funs)
+                r["local_in_lean"] = len(local)
+                r["functions_accepted"] = sum(1 for f in local if f["ok"])
+                r["tasks_accepted"] = sum(1 for f in local if f["ok"] and f["can_fail"])
+                r["dependency_functions_accepted"] = sum(1 for f in funs if f["ok"] and not f["local"])
+                print("FUNS " + json.dumps({"name": name, "funs": [[f["path"], int(f["local"]), int(f["ok"]), int(f["can_fail"])] for f in funs]},
+                                           separators=(",", ":")), flush=True)
             log += [f"--- lean: exit code {rc}, {errors} errors, {t:.0f} s",
                     "\n".join([l for l in out.splitlines() if ": error" in l][:8])]
         elif run_lean:
