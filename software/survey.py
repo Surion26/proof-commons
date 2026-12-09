@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import resource
 import subprocess
 import sys
 import tarfile
@@ -51,10 +52,18 @@ def fetch(url: str) -> bytes:
         return r.read()
 
 
-def run(cmd: list[str], cwd: Path, timeout: int, env: dict | None = None) -> tuple[int, str, float]:
+MEMORY_LIMIT = 10 * 1024**3  # per process; a tool that needs more fails instead of taking the machine down
+
+
+def limit_memory() -> None:
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
+
+
+def run(cmd: list[str], cwd: Path, timeout: int, env: dict | None = None, limited: bool = False) -> tuple[int, str, float]:
     start = time.time()
     try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env, errors="replace")
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env, errors="replace",
+                           preexec_fn=limit_memory if limited else None)
         rc, out = p.returncode, p.stdout + "\n" + p.stderr
     except subprocess.TimeoutExpired as e:
         rc = 124
@@ -160,6 +169,8 @@ def main() -> int:
 
     results = []
     for name, version, downloads in rows:
+        if results:  # the previous library's result, so that a partial run still tells something
+            print("RESULT " + json.dumps(results[-1], separators=(",", ":")), flush=True)
         r = {"name": name, "version": version, "downloads": int(downloads)}
         if name == target["CRATE_NAME"]:
             r["control"] = True
@@ -181,7 +192,8 @@ def main() -> int:
         r["rust_lines"] = rust_lines
 
         # Rust -> LLBC
-        rc, out, t = run([charon, "cargo", "--preset=aeneas"], src, step_timeout, env)
+        print(f"[{name}] charon ...", flush=True)
+        rc, out, t = run([charon, "cargo", "--preset=aeneas"], src, step_timeout, env, limited=True)
         r["charon_rc"], r["charon_s"] = rc, round(t)
         log += [f"--- charon: exit code {rc}, {t:.0f} s", tail(out, 12)]
         llbc = sorted(src.glob("*.llbc"))
@@ -189,13 +201,14 @@ def main() -> int:
             r["stage"] = "no LLBC from Charon"
             group(f"{name}: no LLBC from Charon", "\n".join(log))
             continue
-        rc, pretty, t = run([charon, "pretty-print", str(llbc[0])], src, 600, env)
+        rc, pretty, t = run([charon, "pretty-print", str(llbc[0])], src, 600, env, limited=True)
         r["functions_in_crate"] = charon_functions(pretty, name.replace("-", "_"))
 
         # LLBC -> Lean
         outdir = d / "lean"
+        print(f"[{name}] aeneas ...", flush=True)
         rc, out, t = run([aeneas, "-backend", "lean", str(llbc[0]), "-dest", str(outdir), "-emit-json",
-                          "-filter-trait-methods"], src, step_timeout)
+                          "-filter-trait-methods"], src, step_timeout, limited=True)
         r["aeneas_rc"], r["aeneas_s"] = rc, round(t)
         m = PROGRESS.findall(out)
         if m:
@@ -236,6 +249,7 @@ def main() -> int:
         if run_lean and len(lean_files) == 1:
             tmp = lean_dir / "SurveyTmp.lean"
             tmp.write_text(lean_files[0].read_text(errors="replace"))
+            print(f"[{name}] lean ...", flush=True)
             rc, out, t = run(["lake", "env", "lean", "SurveyTmp.lean"], lean_dir, step_timeout)
             tmp.unlink(missing_ok=True)
             error_lines = [int(x) for x in LEAN_ERROR.findall(out)]
