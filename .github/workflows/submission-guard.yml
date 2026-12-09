@@ -1,0 +1,55 @@
+name: Submission guard
+
+# Checks which files a pull request touches. This workflow always runs the
+# version stored on main and never checks out or runs code from the pull
+# request, so a pull request cannot switch it off.
+#
+# A submission may only add or change the participant's own solution files:
+#   solutions/TNN/<their GitHub user name>.lean
+
+on:
+  pull_request_target:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    name: Only own solution files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare the changed files with the rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          bad=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            dir=$(dirname -- "$file")
+            base=$(basename -- "$file")
+            if [[ "$dir" =~ ^solutions/T[0-9][0-9]$ ]] && [ "$base" = "$AUTHOR.lean" ]; then
+              echo "ok:          $file"
+            else
+              echo "not allowed: $file"
+              bad=1
+            fi
+          done <<< "$files"
+          if [ "$bad" -eq 0 ]; then
+            echo "This pull request only touches $AUTHOR's own solution files."
+            exit 0
+          fi
+          if [ "$AUTHOR" = "$OWNER" ]; then
+            echo "::notice::Maintenance pull request by the repository owner. It is not a submission."
+            exit 0
+          fi
+          echo "::error::A submission may only add or change solutions/TNN/$AUTHOR.lean"
+          exit 1

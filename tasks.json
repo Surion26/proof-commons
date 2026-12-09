@@ -1,0 +1,68 @@
+[
+  {
+    "id": "T00",
+    "title": "Doubling (tutorial)",
+    "points": 0,
+    "level": "tutorial"
+  },
+  {
+    "id": "T01",
+    "title": "The larger of two numbers",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T02",
+    "title": "Distance between two numbers",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T03",
+    "title": "Remainder when dividing by 2",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T04",
+    "title": "Expanding a product",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T05",
+    "title": "Logic: not both",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T06",
+    "title": "The smaller of two numbers",
+    "points": 1,
+    "level": "easy"
+  },
+  {
+    "id": "T07",
+    "title": "Length after appending",
+    "points": 2,
+    "level": "medium"
+  },
+  {
+    "id": "T08",
+    "title": "Reversing twice",
+    "points": 2,
+    "level": "medium"
+  },
+  {
+    "id": "T09",
+    "title": "Clamping to a range",
+    "points": 2,
+    "level": "medium"
+  },
+  {
+    "id": "T10",
+    "title": "Sum of a list",
+    "points": 3,
+    "level": "hard"
+  }
+]

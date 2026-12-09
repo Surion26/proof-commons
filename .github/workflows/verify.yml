@@ -1,0 +1,76 @@
+name: Verify proofs
+
+# Runs for every pull request and for every change on main.
+# Job 1 builds the tasks and checks every solution with a read-only token.
+# Job 2 (main only) publishes the scoreboard. It never runs submitted code.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Check all solutions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Lean and build the tasks
+        uses: leanprover/lean-action@v1
+
+      - name: Check solutions and build the scoreboard
+        run: python3 scripts/check.py --scoreboard-out scoreboard-out/SCOREBOARD.md
+
+      - name: Keep the scoreboard for the next job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: scoreboard
+          path: scoreboard-out/SCOREBOARD.md
+          if-no-files-found: error
+
+  publish-scoreboard:
+    name: Publish the scoreboard
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Fetch the scoreboard from the first job
+        uses: actions/download-artifact@v8
+        with:
+          name: scoreboard
+          path: scoreboard-out
+
+      - name: Commit the scoreboard if it changed
+        run: |
+          cp scoreboard-out/SCOREBOARD.md SCOREBOARD.md
+          rm -rf scoreboard-out
+          if git diff --quiet -- SCOREBOARD.md; then
+            echo "Scoreboard unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SCOREBOARD.md
+          git commit -m "Update scoreboard [skip ci]"
+          git push
