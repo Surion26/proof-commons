@@ -1,0 +1,41 @@
+name: Software test (experimental)
+
+# Can tasks be generated mechanically from real software?
+# Translates a pinned Rust library into Lean with Charon and Aeneas and lets
+# Lean check the result. Read-only token, no secrets.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "software/**"
+      - ".github/workflows/software-test.yml"
+  pull_request:
+    paths:
+      - "software/**"
+      - ".github/workflows/software-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: software-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  software-test:
+    name: Translate a Rust library into Lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Lean
+        uses: leanprover/lean-action@v1
+
+      - name: Run the test
+        run: bash software/run.sh
