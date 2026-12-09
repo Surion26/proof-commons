@@ -13,7 +13,7 @@ No points have been awarded yet.
 
 | Task | Title | Level | Points | First valid proof | Accepted (UTC) | Also solved by |
 | --- | --- | --- | --- | --- | --- | --- |
-| T00 | Doubling (tutorial) | tutorial | 0 | Surion26 | 2026-12-09 15:52 |  |
+| T00 | Doubling (tutorial) | tutorial | 0 | Surion26 | 2026-12-09 15:59 |  |
 | T01 | The larger of two numbers | easy | 1 | open |  |  |
 | T02 | Distance between two numbers | easy | 1 | open |  |  |
 | T03 | Remainder when dividing by 2 | easy | 1 | open |  |  |
