@@ -1,4 +1,4 @@
-name = "proof-commons"
+name = "ProofCommons"
 version = "0.1.0"
 defaultTargets = ["ProofCommons"]
 
