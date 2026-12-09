@@ -79,5 +79,10 @@ To run the check yourself, install Lean, then run `lake build` followed by
   right in the first place.
 - Merging is still a manual click by a maintainer. A submission is merged
   only when both "Check all solutions" and "Submission guard" are green.
-- No license has been chosen yet. This will be settled before the project is
-  announced.
+
+## License
+
+Everything in this repository is licensed under the
+[Apache License 2.0](LICENSE). Proofs submitted through a pull request are
+contributions under the same license (section 5 of the license), so anyone
+may reuse them.
