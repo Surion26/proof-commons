@@ -3,7 +3,12 @@
 
 For every library of the list (the most downloaded crates on crates.io):
 fetch the published source, run Charon and Aeneas with default settings,
-and record what came out. Nothing is tuned per library.
+and record what came out. Nothing is tuned per library. The only option
+beyond the defaults is Aeneas' `-filter-trait-methods`, which the tool offers
+for standard-library traits that its Lean model covers only in part.
+
+A function counts as translated only if Lean accepts its definition: no
+error inside it, no `sorry`, not replaced by an axiom.
 
 Usage (from the repository root, in the GitHub workflow):
     python3 software/survey.py
@@ -62,6 +67,47 @@ def tail(text: str, n: int) -> str:
     return "\n".join(lines[-n:])
 
 
+FUN_DOC = re.compile(r"^/-- \[(.+)\]:\s*$")
+LEAN_ERROR = re.compile(r"(?m)^SurveyTmp\.lean:(\d+):\d+: error")
+FN_LINE = re.compile(r"(?:pub(?:\([^)]*\))? )?(?:unsafe )?(?:const )?(?:async )?(?:extern \S+ )?fn\b")
+
+
+def charon_functions(pretty: str, crate: str) -> int:
+    """Functions of the crate itself in Charon's printed output."""
+    lines, count = pretty.splitlines(), 0
+    for i, line in enumerate(lines):
+        if not line.startswith("// Full name: " + crate + "::"):
+            continue
+        for nxt in lines[i + 1 : i + 10]:
+            t = nxt.lstrip()
+            if not t or t.startswith(("#[", "//")):
+                continue
+            if FN_LINE.match(t):
+                count += 1
+            break
+    return count
+
+
+def accepted_functions(lean_text: str, error_lines: list[int]) -> tuple[int, int, set[str]]:
+    """(functions in the Lean file, functions Lean accepts, their Rust paths)."""
+    lines = lean_text.split("\n")
+    starts = [i for i, l in enumerate(lines) if l.startswith("/--") or l.startswith("end ")]
+    total, ok = 0, set()
+    for n, i in enumerate(starts):
+        m = FUN_DOC.match(lines[i])
+        if not m:
+            continue
+        total += 1
+        end = starts[n + 1] if n + 1 < len(starts) else len(lines)
+        body = "\n".join(lines[i:end])
+        if re.search(r"(?m)^(?:noncomputable )?(?:axiom|opaque)\b", body) or re.search(r"\bsorry\b", body):
+            continue
+        if any(i < e <= end for e in error_lines):  # Lean counts lines from 1
+            continue
+        ok.add(m.group(1))
+    return total, len(ok), ok
+
+
 def group(title: str, text: str) -> None:
     print(f"::group::{title}")
     print(text)
@@ -104,6 +150,8 @@ def main() -> int:
               "\n".join(" ".join(r) for r in rows))
     if limit:
         rows = rows[:limit]
+    # The library of the first test, as a control for the counting. Not part of the totals.
+    rows = [[target["CRATE_NAME"], "2.0.1", "0"]] + rows
 
     if run_lean:
         rc, out, t = run(["lake", "exe", "cache", "get"], lean_dir, 1800)
@@ -113,6 +161,8 @@ def main() -> int:
     results = []
     for name, version, downloads in rows:
         r = {"name": name, "version": version, "downloads": int(downloads)}
+        if name == target["CRATE_NAME"]:
+            r["control"] = True
         results.append(r)
         d = work / "crates" / name
         d.mkdir(parents=True, exist_ok=True)
@@ -139,10 +189,13 @@ def main() -> int:
             r["stage"] = "no LLBC from Charon"
             group(f"{name}: no LLBC from Charon", "\n".join(log))
             continue
+        rc, pretty, t = run([charon, "pretty-print", str(llbc[0])], src, 600, env)
+        r["functions_in_crate"] = charon_functions(pretty, name.replace("-", "_"))
 
         # LLBC -> Lean
         outdir = d / "lean"
-        rc, out, t = run([aeneas, "-backend", "lean", str(llbc[0]), "-dest", str(outdir), "-emit-json"], src, step_timeout)
+        rc, out, t = run([aeneas, "-backend", "lean", str(llbc[0]), "-dest", str(outdir), "-emit-json",
+                          "-filter-trait-methods"], src, step_timeout)
         r["aeneas_rc"], r["aeneas_s"] = rc, round(t)
         m = PROGRESS.findall(out)
         if m:
@@ -185,8 +238,17 @@ def main() -> int:
             tmp.write_text(lean_files[0].read_text(errors="replace"))
             rc, out, t = run(["lake", "env", "lean", "SurveyTmp.lean"], lean_dir, step_timeout)
             tmp.unlink(missing_ok=True)
-            errors = len(re.findall(r"(?m)^SurveyTmp\.lean:\d+:\d+: error", out))
+            error_lines = [int(x) for x in LEAN_ERROR.findall(out)]
+            errors = len(error_lines)
             r["lean_rc"], r["lean_s"], r["lean_errors"] = rc, round(t), errors
+            if rc != 124:
+                lean_text = lean_files[0].read_text(errors="replace")
+                total, ok, ok_paths = accepted_functions(lean_text, error_lines)
+                r["functions_in_lean"], r["functions_accepted"] = total, ok
+                try:
+                    r["tasks_accepted"] = sum(1 for t_ in gen_tasks.parse(lean_text)[1] if t_["rust_path"] in ok_paths)
+                except Exception as e:  # noqa: BLE001
+                    log.append(f"task count failed: {e}")
             log += [f"--- lean: exit code {rc}, {errors} errors, {t:.0f} s",
                     "\n".join([l for l in out.splitlines() if ": error" in l][:8])]
         elif run_lean:
@@ -195,14 +257,33 @@ def main() -> int:
         group(f"{name}: translated ({r.get('local_functions', '?')} functions, {tasks} tasks)", "\n".join(log))
 
     # report
-    head = "| Library | Rust lines | Charon | Aeneas | Functions | as axiom | `sorry` | Lean | Tasks |"
-    table = [head, "|---|---|---|---|---|---|---|---|---|"]
+    head = "| Library | Rust lines | Functions | Translator | Accepted by Lean | Tasks |"
+    table = [head, "|---|---|---|---|---|---|"]
+    tot = {"libs": 0, "fun": 0, "ok": 0, "tasks": 0, "produced": 0, "clean": 0}
     for r in results:
-        lean = "-" if "lean_rc" not in r else ("ok" if r["lean_rc"] == 0 else f"{r['lean_errors']} errors")
+        control = r.get("control", False)
+        if r.get("stage") != "translated":
+            tr = r.get("stage", "-")
+            if "aeneas_rc" in r:
+                tr = f"stopped (exit code {r['aeneas_rc']})"
+        else:
+            tr = "ok" if r.get("aeneas_rc") == 0 else f"with errors (exit code {r.get('aeneas_rc')})"
+        acc = r.get("functions_accepted", 0)
         table.append(
-            f"| {r['name']} {r['version']} | {r.get('rust_lines', '-')} | {r.get('charon_rc', '-')} | {r.get('aeneas_rc', '-')} "
-            f"| {r.get('local_functions', '-')} | {r.get('local_opaque', '-')} | {r.get('sorry_in_lean', '-')} | {lean} | {r.get('tasks', '-')} |"
+            f"| {r['name']} {r['version']}{' (control)' if control else ''} | {r.get('rust_lines', '-')} "
+            f"| {r.get('functions_in_crate', '-')} | {tr} | {acc} | {r.get('tasks_accepted', 0)} |"
         )
+        if not control:
+            tot["libs"] += 1
+            tot["fun"] += r.get("functions_in_crate", 0)
+            tot["ok"] += acc
+            tot["tasks"] += r.get("tasks_accepted", 0)
+            tot["produced"] += 1 if r.get("stage") == "translated" else 0
+            tot["clean"] += 1 if r.get("stage") == "translated" and r.get("lean_rc") == 0 else 0
+    table += ["", f"{tot['libs']} libraries: the translator produced Lean code for {tot['produced']}, "
+              f"Lean accepts all of it for {tot['clean']}.",
+              f"{tot['fun']} functions in these libraries; Lean accepts the translation of {tot['ok']}; "
+              f"{tot['tasks']} of those can fail and give a task."]
     text = "\n".join(table)
     print(text)
     print("SURVEY-JSON-BEGIN")
